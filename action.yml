@@ -1,0 +1,108 @@
+name: FreeToGame Catalog Watch
+description: Run the FreeToGame Catalog Scraper Apify Actor and save new, changed or removed game rows plus a plain-text digest.
+author: benthepythondev
+branding:
+  icon: play
+  color: orange
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  platform:
+    description: "Platform filter sent to the Actor: all, pc or browser."
+    required: false
+    default: all
+  category:
+    description: "Optional FreeToGame tag filter sent to the Actor, such as mmorpg, shooter or battle-royale. Leave empty for all categories."
+    required: false
+    default: ''
+  max_results:
+    description: Maximum games the Actor saves (1 to 1000). The full catalog held 419 games on 17 December 2026, so 500 covers it.
+    required: false
+    default: '500'
+  genre_filter:
+    description: Optional comma-separated local include filter matched against the genre field, case-insensitive.
+    required: false
+    default: ''
+  keyword_filter:
+    description: Optional comma-separated local include filter matched against title, short description, publisher, developer and genre.
+    required: false
+    default: ''
+  exclude_keyword:
+    description: Optional comma-separated local exclude filter matched against title, short description, publisher, developer and genre.
+    required: false
+    default: ''
+  release_after:
+    description: Optional YYYY-MM-DD local filter keeping games released on or after that date.
+    required: false
+    default: ''
+  include_changes:
+    description: Set to true to also report updated and removed games; false reports new games only.
+    required: false
+    default: 'false'
+  state_file:
+    description: JSON file storing per-scope game snapshots. Leave empty to report every returned game as new.
+    required: false
+    default: freetogame-catalog-state.json
+  output_path:
+    description: File path for the JSON array of changed game rows.
+    required: false
+    default: freetogame-catalog.json
+  csv_path:
+    description: File path for a CSV export of changed game rows. Leave empty to skip the CSV file.
+    required: false
+    default: freetogame-catalog.csv
+outputs:
+  count:
+    description: Number of new, updated or removed game rows returned.
+    value: ${{ steps.run.outputs.count }}
+  new_count:
+    description: Number of games seen for the first time.
+    value: ${{ steps.run.outputs.new_count }}
+  updated_count:
+    description: Number of games whose tracked fields changed.
+    value: ${{ steps.run.outputs.updated_count }}
+  removed_count:
+    description: Number of games missing from a complete Actor result.
+    value: ${{ steps.run.outputs.removed_count }}
+  digest:
+    description: Plain-text digest of the changed games, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+  csv_path:
+    description: Path of the written CSV file when csv_path is set.
+    value: ${{ steps.run.outputs.csv_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        FREETOGAME_PLATFORM: ${{ inputs.platform }}
+        FREETOGAME_CATEGORY: ${{ inputs.category }}
+        FREETOGAME_MAX_RESULTS: ${{ inputs.max_results }}
+        FREETOGAME_GENRE_FILTER: ${{ inputs.genre_filter }}
+        FREETOGAME_KEYWORD_FILTER: ${{ inputs.keyword_filter }}
+        FREETOGAME_EXCLUDE_KEYWORD: ${{ inputs.exclude_keyword }}
+        FREETOGAME_RELEASE_AFTER: ${{ inputs.release_after }}
+        FREETOGAME_INCLUDE_CHANGES: ${{ inputs.include_changes }}
+        FREETOGAME_STATE_FILE: ${{ inputs.state_file }}
+        FREETOGAME_CSV_PATH: ${{ inputs.csv_path }}
+      run: |
+        args=(
+          --output "${{ inputs.output_path }}"
+          --github-output "$GITHUB_OUTPUT"
+        )
+        if [ -n "${{ inputs.state_file }}" ]; then
+          args+=(--state-file "${{ inputs.state_file }}")
+        fi
+        if [ -n "${{ inputs.csv_path }}" ]; then
+          args+=(--csv "${{ inputs.csv_path }}")
+        fi
+        if [ "${{ inputs.include_changes }}" = "true" ]; then
+          args+=(--include-changes)
+        fi
+        python3 "${{ github.action_path }}/scripts/run_freetogame_watch.py" "${args[@]}"

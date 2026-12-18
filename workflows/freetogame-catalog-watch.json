@@ -1,0 +1,330 @@
+{
+  "name": "Watch FreeToGame new releases and catalog changes with Slack and Google Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -380
+      ],
+      "parameters": {
+        "width": 620,
+        "height": 500,
+        "content": "## FreeToGame catalog watch\n\nRuns the [FreeToGame Catalog Scraper](https://apify.com/benthepythondev/freetogame-catalog-scraper) Actor on a schedule, normalizes each game row, keeps a snapshot of every game ID per watch scope, reports new free-to-play games plus optional updates and removed games, and sends a digest to Slack with optional Google Sheets rows.\n\n**Who it is for:** game sites and aggregators, newsletters and bots, market and catalogue researchers, fan dashboards and agencies that track new free-to-play PC and browser releases on FreeToGame.com.\n\n**How it works:** set platform, category, local filters and maxResults below, attach an Apify token, run once to confirm rows, then activate the daily schedule. Snapshots live in n8n workflow static data, so no database is needed.\n\n**Requirements:** an Apify API token in a Header Auth credential with the header `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating. FreeToGame's public API needs no FreeToGame login or key.\n\n**Cost:** on 17 December 2026 the Store page listed the Actor from $1.20 per 1,000 results. Free plan event prices are $0.00005 per run start and $0.0015 per saved game, so a full catalog run of 419 games costs about $0.63. Keep `maxResults` small or set platform and category before raising it, because local filters run after the Actor saves rows."
+      }
+    },
+    {
+      "name": "Configure your watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -360
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 270,
+        "content": "### 1. Configure your watch\nEdit **Set watch settings**. `platform` (`all`, `pc` or `browser`), `category` (a FreeToGame tag such as `mmorpg`, `shooter` or `battle-royale`) and `maxResults` (1 to 1000) are sent to the Actor. On 17 December 2026 the public catalog held 419 games; `maxResults` 500 covers the full list. `genreFilter`, `keywordFilter`, `excludeKeyword` and `releaseAfter` run locally in the Code node. `includeChanges` false reports new games only; true also reports updated and removed games."
+      }
+    },
+    {
+      "name": "Daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -200,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ftg000000001",
+              "name": "platform",
+              "value": "all",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000002",
+              "name": "category",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000003",
+              "name": "maxResults",
+              "value": 500,
+              "type": "number"
+            },
+            {
+              "id": "ftg000000004",
+              "name": "genreFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000005",
+              "name": "keywordFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000006",
+              "name": "excludeKeyword",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000007",
+              "name": "releaseAfter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ftg000000008",
+              "name": "includeChanges",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "ftg000000009",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -360
+      ],
+      "parameters": {
+        "width": 360,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run FreeToGame Catalog Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "Run FreeToGame Catalog Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~freetogame-catalog-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify((() => { const s = $json; const rawPlatform = String(s.platform || '').trim().toLowerCase(); const platform = ['all', 'pc', 'browser'].includes(rawPlatform) ? rawPlatform : 'all'; const n = Number(s.maxResults); const maxResults = Math.max(1, Math.min(1000, Number.isFinite(n) ? Math.trunc(n) : 500)); const payload = { platform, maxResults }; const category = String(s.category || '').trim(); if (category) payload.category = category; return payload; })()) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Filter games and detect changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -360
+      ],
+      "parameters": {
+        "width": 400,
+        "height": 220,
+        "content": "### 3. Filter games and detect changes\nThe Code node drops the Actor `no_results` marker, normalizes rows, applies local genre, keyword, exclude and release date filters, and compares game IDs with the snapshot in workflow static data. New IDs are reported; when `includeChanges` is true, changed fields and removed games are reported too. Removed games appear only when the run returned fewer rows than `maxResults`, so a capped or failed run never looks like a removal. If nothing matches, no items are returned and Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Filter games, detect changes and build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set watch settings').first().json;\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst toInt = (value, fallback) => {\n  const n = Number(value);\n  return Number.isFinite(n) ? Math.trunc(n) : fallback;\n};\nconst splitTerms = (value) => {\n  const seen = new Set();\n  const out = [];\n  for (const part of String(value === null || value === undefined ? '' : value).split(/[,\\n;]+/)) {\n    const term = part.trim();\n    if (!term) continue;\n    const key = term.toLowerCase();\n    if (!seen.has(key)) {\n      seen.add(key);\n      out.push(term);\n    }\n  }\n  return out;\n};\nconst rawInput = $input.all().map((item) => item.json);\nconst rows = [];\nfor (const entry of rawInput) {\n  if (Array.isArray(entry)) {\n    for (const row of entry) rows.push(row);\n  } else if (entry && typeof entry === 'object') {\n    rows.push(entry);\n  }\n}\nconst normalized = [];\nconst seenIds = new Set();\nfor (const row of rows) {\n  if (!row || typeof row !== 'object' || row.status === 'no_results') continue;\n  let gameId = row.game_id;\n  if (typeof gameId === 'string' && /^\\d+$/.test(gameId.trim())) gameId = Number(gameId.trim());\n  if (gameId === null || gameId === undefined || gameId === '' || typeof gameId === 'boolean') continue;\n  const title = clean(row.title);\n  if (!title) continue;\n  const key = String(gameId);\n  if (seenIds.has(key)) continue;\n  seenIds.add(key);\n  normalized.push({\n    game_id: gameId,\n    title,\n    genre: clean(row.genre),\n    platform: clean(row.platform),\n    publisher: clean(row.publisher),\n    developer: clean(row.developer),\n    release_date: clean(row.release_date),\n    short_description: clean(row.short_description),\n    thumbnail: clean(row.thumbnail),\n    game_url: clean(row.game_url),\n    profile_url: clean(row.profile_url),\n    source: clean(row.source) || 'FreeToGame',\n    scraped_at: clean(row.scraped_at),\n  });\n}\nconst platformSetting = clean(settings.platform).toLowerCase();\nconst platform = ['all', 'pc', 'browser'].includes(platformSetting) ? platformSetting : 'all';\nconst category = clean(settings.category);\nconst maxResults = Math.max(1, Math.min(1000, toInt(settings.maxResults, 500)));\nconst releaseAfter = clean(settings.releaseAfter);\nif (releaseAfter) {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseAfter) || Number.isNaN(Date.parse(releaseAfter + 'T00:00:00Z'))) {\n    throw new Error('releaseAfter must be YYYY-MM-DD');\n  }\n}\nconst genres = splitTerms(settings.genreFilter).map((term) => term.toLowerCase());\nconst keywords = splitTerms(settings.keywordFilter).map((term) => term.toLowerCase());\nconst excludes = splitTerms(settings.excludeKeyword).map((term) => term.toLowerCase());\nconst includeChanges = settings.includeChanges === true;\nconst trackedFields = ['title', 'genre', 'platform', 'publisher', 'developer', 'release_date', 'short_description', 'thumbnail', 'game_url', 'profile_url'];\nconst sortLower = (terms) => Array.from(new Set(terms.map((term) => term.toLowerCase()))).sort();\nconst watchKey = `platform:${platform}|category:${category.toLowerCase()}|genre:${sortLower(splitTerms(settings.genreFilter)).join(',')}|kw:${sortLower(splitTerms(settings.keywordFilter)).join(',')}|ex:${sortLower(splitTerms(settings.excludeKeyword)).join(',')}|after:${releaseAfter}`;\nconst staticData = $getWorkflowStaticData('global');\nconst scopes = staticData.freeToGameCatalog && typeof staticData.freeToGameCatalog === 'object' ? staticData.freeToGameCatalog : {};\nconst previousScope = scopes[watchKey] && typeof scopes[watchKey] === 'object' ? scopes[watchKey] : {};\nconst now = new Date().toISOString();\nconst complete = normalized.length > 0 && normalized.length < maxResults;\nconst nextScope = {};\nconst changed = [];\nconst outputRow = (entry, changeType, changedFields, previous) => ({\n  game_id: entry.game_id,\n  title: entry.title,\n  genre: entry.genre,\n  platform: entry.platform,\n  publisher: entry.publisher,\n  developer: entry.developer,\n  release_date: entry.release_date,\n  short_description: entry.short_description,\n  thumbnail: entry.thumbnail,\n  game_url: entry.game_url,\n  profile_url: entry.profile_url,\n  source: entry.source || 'FreeToGame',\n  scraped_at: entry.scraped_at || '',\n  change_type: changeType,\n  changed_fields: changedFields || '',\n  previous: previous || {},\n  first_seen: entry.first_seen || '',\n  last_seen: entry.last_seen || '',\n  watch_key: watchKey,\n});\nfor (const row of normalized) {\n  const key = String(row.game_id);\n  const prev = previousScope[key];\n  const entry = {\n    game_id: row.game_id,\n    title: row.title,\n    genre: row.genre,\n    platform: row.platform,\n    publisher: row.publisher,\n    developer: row.developer,\n    release_date: row.release_date,\n    short_description: row.short_description,\n    thumbnail: row.thumbnail,\n    game_url: row.game_url,\n    profile_url: row.profile_url,\n    source: row.source,\n    scraped_at: row.scraped_at,\n  };\n  if (prev && typeof prev === 'object') {\n    entry.first_seen = prev.first_seen || now;\n    entry.last_seen = now;\n    const changedFields = trackedFields.filter((field) => clean(prev[field]) !== clean(row[field]));\n    if (changedFields.length && includeChanges) {\n      const oldValues = {};\n      for (const field of changedFields) oldValues[field] = prev[field] === undefined ? '' : prev[field];\n      changed.push(outputRow(entry, 'updated', changedFields.join(','), oldValues));\n    }\n  } else {\n    entry.first_seen = now;\n    entry.last_seen = now;\n    changed.push(outputRow(entry, 'new', '', {}));\n  }\n  nextScope[key] = entry;\n}\nif (complete) {\n  for (const [key, prev] of Object.entries(previousScope)) {\n    if (!nextScope[key] && prev && typeof prev === 'object' && includeChanges) {\n      changed.push(outputRow(prev, 'removed', '', {}));\n    }\n  }\n} else {\n  for (const [key, prev] of Object.entries(previousScope)) {\n    if (!nextScope[key]) nextScope[key] = prev;\n  }\n}\nscopes[watchKey] = nextScope;\nstaticData.freeToGameCatalog = scopes;\nconst matchesFilters = (row) => {\n  const genre = clean(row.genre).toLowerCase();\n  if (genres.length && !genres.some((term) => genre.includes(term))) return false;\n  const haystack = [row.title, row.short_description, row.publisher, row.developer, row.genre].map(clean).join(' ').toLowerCase();\n  if (keywords.length && !keywords.some((term) => haystack.includes(term))) return false;\n  if (excludes.length && excludes.some((term) => haystack.includes(term))) return false;\n  if (releaseAfter) {\n    const released = clean(row.release_date).slice(0, 10);\n    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(released) || released < releaseAfter) return false;\n  }\n  return true;\n};\nconst order = { new: 0, updated: 1, removed: 2 };\nconst games = changed.filter(matchesFilters).sort((a, b) => {\n  const typeDiff = (order[a.change_type] ?? 9) - (order[b.change_type] ?? 9);\n  if (typeDiff) return typeDiff;\n  const titleDiff = clean(a.title).toLowerCase().localeCompare(clean(b.title).toLowerCase());\n  if (titleDiff) return titleDiff;\n  return String(a.game_id).localeCompare(String(b.game_id));\n});\nif (!games.length) return [];\nconst newCount = games.filter((row) => row.change_type === 'new').length;\nconst updatedCount = games.filter((row) => row.change_type === 'updated').length;\nconst removedCount = games.filter((row) => row.change_type === 'removed').length;\nconst scopeParts = [`platform ${platform}`];\nif (category) scopeParts.push(`category ${category}`);\nconst rawGenres = splitTerms(settings.genreFilter);\nif (rawGenres.length) scopeParts.push(`genre ${rawGenres.join(', ')}`);\nconst rawKeywords = splitTerms(settings.keywordFilter);\nif (rawKeywords.length) scopeParts.push(`keywords ${rawKeywords.join(', ')}`);\nconst rawExcludes = splitTerms(settings.excludeKeyword);\nif (rawExcludes.length) scopeParts.push(`exclude ${rawExcludes.join(', ')}`);\nif (releaseAfter) scopeParts.push(`released on or after ${releaseAfter}`);\nif (includeChanges) scopeParts.push('updates and removals included');\nconst scope = scopeParts.join(' | ');\nconst header = `FreeToGame catalog watch: ${newCount} new, ${updatedCount} updated, ${removedCount} removed games\\nScope: ${scope}`;\nconst sections = [];\nconst newRows = games.filter((row) => row.change_type === 'new');\nif (newRows.length) {\n  const lines = ['New games:'];\n  newRows.forEach((row, index) => {\n    const meta = [row.genre, row.platform, row.release_date].map(clean).filter(Boolean).join(' | ');\n    const link = clean(row.profile_url) || clean(row.game_url);\n    let block = `${index + 1}. ${clean(row.title) || 'Untitled game'}`;\n    if (meta) block += `\\n${meta}`;\n    if (link) block += `\\n${link}`;\n    lines.push(block);\n  });\n  sections.push(lines.join('\\n'));\n}\nconst updatedRows = games.filter((row) => row.change_type === 'updated');\nif (updatedRows.length) {\n  const lines = ['Updated games:'];\n  for (const row of updatedRows) {\n    const link = clean(row.profile_url) || clean(row.game_url);\n    const previous = row.previous && typeof row.previous === 'object' ? row.previous : {};\n    const changes = clean(row.changed_fields).split(',').map((field) => field.trim()).filter(Boolean).map((field) => `${field}: ${clean(previous[field]) || '(empty)'} -> ${clean(row[field]) || '(empty)'}`);\n    let block = `- ${clean(row.title) || 'Untitled game'}: ${changes.join('; ')}`;\n    if (link) block += `\\n${link}`;\n    lines.push(block);\n  }\n  sections.push(lines.join('\\n'));\n}\nconst removedRows = games.filter((row) => row.change_type === 'removed');\nif (removedRows.length) {\n  const lines = ['Removed games:'];\n  for (const row of removedRows) {\n    const meta = [row.genre, row.platform, row.release_date].map(clean).filter(Boolean).join(' | ');\n    const link = clean(row.profile_url) || clean(row.game_url);\n    let block = `- ${clean(row.title) || 'Untitled game'}`;\n    if (meta) block += ` (${meta})`;\n    if (link) block += `\\n${link}`;\n    lines.push(block);\n  }\n  sections.push(lines.join('\\n'));\n}\nconst digest = `${header}\\n\\n${sections.join('\\n\\n')}\\n\\nSource: FreeToGame (https://www.freetogame.com/) | Powered by https://apify.com/benthepythondev/freetogame-catalog-scraper`;\nreturn [{ json: { count: games.length, new_count: newCount, updated_count: updatedCount, removed_count: removedCount, subject: `FreeToGame catalog watch: ${newCount} new, ${updatedCount} updated, ${removedCount} removed games`, digest, slackWebhookUrl: settings.slackWebhookUrl, platform, category, games } }];"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split game rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        740,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "games",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1020,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FreeToGame Catalog"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 160,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same games; disable either node if you only need one. The GitHub Action in this repository writes the same rows to JSON and an optional CSV file with state in a JSON file."
+      }
+    }
+  ],
+  "connections": {
+    "Daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Run FreeToGame Catalog Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run FreeToGame Catalog Scraper": {
+      "main": [
+        [
+          {
+            "node": "Filter games, detect changes and build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter games, detect changes and build digest": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split game rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split game rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "freetogame-catalog-watch-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

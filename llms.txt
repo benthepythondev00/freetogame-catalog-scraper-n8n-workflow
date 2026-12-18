@@ -1,0 +1,36 @@
+# FreeToGame Catalog Watch with n8n
+
+> Importable n8n workflow and GitHub Action that run the FreeToGame Catalog Scraper Apify Actor, keep a per-scope snapshot of game IDs, report new free-to-play games plus optional updated and removed games, and send a Slack digest with Google Sheets rows and a CSV export.
+
+## Key facts
+
+- Workflow file: `workflows/freetogame-catalog-watch.json`
+- Actor: https://apify.com/benthepythondev/freetogame-catalog-scraper
+- Business: apify, publisher benthepythondev
+- Purpose: monitor the FreeToGame.com free-to-play PC and browser game catalogue for new, updated and removed games and deliver a digest plus spreadsheet rows
+- Inputs: platform (all, pc or browser), category (FreeToGame tag), maxResults (1 to 1000, sent to the Actor), genreFilter, keywordFilter, excludeKeyword, releaseAfter (YYYY-MM-DD), includeChanges
+- Outputs: game_id, title, thumbnail, short_description, game_url, genre, platform, publisher, developer, release_date, profile_url, source, scraped_at, change_type, changed_fields, previous, first_seen, last_seen, watch_key
+- Deduplication: per-scope game ID snapshots kept in n8n workflow static data or a JSON state file
+- Deliveries: Slack incoming webhook, Google Sheets append, JSON rows, optional CSV and a plain-text digest from the GitHub Action or CLI
+- Credentials: one Apify API token in a Header Auth credential. No FreeToGame login, FreeToGame API key, proxy, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 17 December 2026 the Store page listed the Actor from $1.20 per 1,000 results and the Free plan event prices were $0.00005 per run start and $0.0015 per saved game, so the 419-game catalogue cost about $0.63.
+- Data source: public FreeToGame API at https://www.freetogame.com/api/games. The API docs at https://www.freetogame.com/api-doc allow personal and commercial use and require attribution to FreeToGame with an active hyperlink. The docs ask callers to avoid more than 10 requests per second.
+- Licence of this package: MIT.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/freetogame-catalog-scraper-n8n-workflow/blob/main/README.md): setup, watch settings, output fields, change detection, cost and FAQ
+- [freetogame-catalog-watch.json](https://github.com/benthepythondev00/freetogame-catalog-scraper-n8n-workflow/blob/main/workflows/freetogame-catalog-watch.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/freetogame-catalog-scraper-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_freetogame_watch.py](https://github.com/benthepythondev00/freetogame-catalog-scraper-n8n-workflow/blob/main/scripts/run_freetogame_watch.py): standard-library Python runner with JSON, CSV and digest output
+- [real-run.json](https://github.com/benthepythondev00/freetogame-catalog-scraper-n8n-workflow/blob/main/examples/real-run.json): five real rows from the live Actor run on 17 December 2026
+
+## Links
+
+- FreeToGame Catalog Scraper Actor: https://apify.com/benthepythondev/freetogame-catalog-scraper
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- FreeToGame API documentation: https://www.freetogame.com/api-doc
+- FreeToGame Terms of Use: https://www.freetogame.com/terms-of-use
+- FreeToGame games API: https://www.freetogame.com/api/games
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions

@@ -1,0 +1,36 @@
+{
+  "actor": "benthepythondev/freetogame-catalog-scraper",
+  "actor_id": "mT96Db7zbBYbc0FFK",
+  "name": "freetogame-catalog-scraper",
+  "title": "FreeToGame Catalog Scraper - Free PC and Browser Games",
+  "description": "Export free-to-play games with genre, platform, publisher, developer, release date and profile links.",
+  "categories": [
+    "ECOMMERCE",
+    "BUSINESS",
+    "AUTOMATION"
+  ],
+  "store_url": "https://apify.com/benthepythondev/freetogame-catalog-scraper",
+  "markdown_url": "https://apify.com/benthepythondev/freetogame-catalog-scraper.md",
+  "mcp_url": "https://mcp.apify.com/?tools=benthepythondev/freetogame-catalog-scraper",
+  "pricing_events": [
+    {
+      "event": "apify-actor-start",
+      "price_usd": 5e-05,
+      "title": "Actor Start",
+      "is_one_time": true
+    },
+    {
+      "event": "apify-default-dataset-item",
+      "price_usd": 0.0015,
+      "title": "result",
+      "is_one_time": false
+    }
+  ],
+  "upcoming_pricing": null,
+  "stats": {
+    "total_runs": 138,
+    "total_users": 2,
+    "monthly_users": 1
+  },
+  "generated_from": "https://api.apify.com/v2/acts/benthepythondev~freetogame-catalog-scraper"
+}
